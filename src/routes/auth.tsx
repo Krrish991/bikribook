@@ -1,18 +1,13 @@
-import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
-import { loginErrorMessage } from "@/lib/auth-errors";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/auth")({
-  beforeLoad: async () => {
-    const { data } = await supabase.auth.getUser();
-    if (data.user) throw redirect({ to: "/dashboard" });
-  },
   head: () => ({
     meta: [
       { title: "Login — BikriBook" },
@@ -32,9 +27,17 @@ function GoogleLogo() {
   );
 }
 
+function loginErrorMessage(error: { message: string; name: string; code?: string | undefined; status?: number | undefined }) {
+  const m = error.message.toLowerCase();
+  if (error.code === "invalid_credentials" || m.includes("invalid login credentials")) return "Wrong email or password";
+  if (error.code === "email_not_confirmed" || m.includes("email not confirmed")) return "Your email is not confirmed yet";
+  if (error.status === 429 || error.code === "over_request_rate_limit" || m.includes("rate limit") || m.includes("too many")) return "Too many attempts, please wait a few minutes and try again";
+  if (error.name === "AuthRetryableFetchError" || m.includes("failed to fetch") || m.includes("network")) return "Network problem, check your internet connection and try again";
+  return error.message;
+}
+
 function AuthPage() {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -42,24 +45,14 @@ function AuthPage() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
-    if (mode === "login") {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      setBusy(false);
-      if (error) { toast.error(loginErrorMessage(error)); return; }
-      navigate({ to: "/dashboard" });
-    } else {
-      const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + "/register" } });
-      setBusy(false);
-      if (error) { toast.error(error.message); return; }
-      toast.success("Account created! Check your email to confirm, then log in.");
-      setMode("login");
-    }
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    setBusy(false);
+    if (error) { toast.error(loginErrorMessage(error)); return; }
+    navigate({ to: "/dashboard" });
   }
 
   async function social(provider: "google") {
-    const result = await lovable.auth.signInWithOAuth(provider, {
-      redirect_uri: window.location.origin + "/dashboard",
-    });
+    const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin });
     if (result.error) { toast.error("Could not log in, please try again"); return; }
     if (result.redirected) return;
     navigate({ to: "/dashboard" });
@@ -69,20 +62,18 @@ function AuthPage() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm rounded-2xl border bg-card p-8 shadow-sm">
         <Link to="/" className="font-display text-2xl font-bold text-primary">BikriBook</Link>
-        <h1 className="mt-4 font-display text-2xl font-semibold">{mode === "login" ? "Welcome back" : "Create your account"}</h1>
+        <h1 className="mt-4 font-display text-2xl font-semibold">Welcome back</h1>
         <div className="mt-6 grid gap-2">
           <Button type="button" variant="outline" onClick={() => social("google")}><GoogleLogo /> Continue with Google</Button>
-          
         </div>
         <div className="my-6 text-center text-xs text-muted-foreground">or with email</div>
         <form onSubmit={onSubmit} className="grid gap-4">
           <div className="grid gap-2"><Label htmlFor="email">Email</Label><Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-          <div className="grid gap-2"><Label htmlFor="password">Password</Label><Input id="password" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
-          <Button type="submit" disabled={busy}>{mode === "login" ? "Login" : "Create account"}</Button>
+          <div className="grid gap-2"><Label htmlFor="password">Password</Label><Input id="password" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
+            <Link to="/forgot-password" className="justify-self-end text-xs text-muted-foreground hover:text-foreground">Forgot password?</Link></div>
+          <Button type="submit" disabled={busy}>Login</Button>
         </form>
-        <button type="button" className="mt-4 w-full text-sm text-muted-foreground hover:text-foreground" onClick={() => setMode(mode === "login" ? "signup" : "login")}>
-          {mode === "login" ? "Need an account? Sign up" : "Already have an account? Log in"}
-        </button>
+        <Link to="/register" className="mt-4 block text-center text-sm text-muted-foreground hover:text-foreground">Need an account? Sign up</Link>
       </div>
     </div>
   );

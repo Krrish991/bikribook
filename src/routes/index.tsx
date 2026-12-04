@@ -18,7 +18,7 @@ export const Route = createFileRoute("/")({
 
 const features = [
   { icon: CalendarDays, title: "Daily entries", text: "Record each day's sales — item, quantity and price — in seconds." },
-  { icon: TrendingUp, title: "Instant totals", text: "See your day's earnings at a glance." },
+  { icon: TrendingUp, title: "Instant totals", text: "See your day's earnings automatically." },
   { icon: BookOpen, title: "Past records", text: "Pick any date and see that day's full sales." },
 ];
 
@@ -37,7 +37,7 @@ function Index() {
         <p className="mt-6 max-w-xl text-lg text-muted-foreground">
           Record your business's daily sales in BikriBook. What sold, how much, and what you earned — all in one place, always safe.
         </p>
-        <Button asChild size="lg" className="mt-10 h-12 px-8 text-base"><Link to="/auth">Register your business — free</Link></Button>
+        <Button asChild size="lg" className="mt-10 h-12 px-8 text-base"><Link to="/register">Register your business — free</Link></Button>
         <div className="mt-20 grid gap-6 md:grid-cols-3">
           {features.map((f) => (
             <div key={f.title} className="rounded-xl border bg-card p-6">

@@ -35,4 +35,5 @@ use the editor.
 - Each user keeps a menu in public.menu_items (name, rate, per-user RLS); each customer's order is appended as new rows in public.sales and the day's per-item counts are the sum of that date's rows (steppers reset per customer).
 - Sales math (amount, per-item summary, menuBill) lives in src/lib/sales.ts with tests in src/test/sales.test.ts.
 - The daily summary lists one line per normalized item name plus rate (cheaper rate first), so each sale's actual rate stays visible; order steppers remain per menu item.
-- Each user's business registration (owner, business name, type, what they sell) lives in public.business_profiles (PK user_id, own-row RLS); /dashboard redirects to /register until it exists. UI copy is English.
+- Sign-up is public at /register (account + business profile + security question); Google users fill /complete-profile; /dashboard redirects there until public.business_profiles has a row. UI copy is English.
+- Security question answers live in public.security_answers (RLS on, no policies/grants to anon/authenticated): only server functions in src/lib/security.functions.ts touch it via service role; answers stored as normalized salted scrypt hashes. Password reset is by security question with a 5-attempt / 15-minute lockout and generic errors so account existence never leaks.

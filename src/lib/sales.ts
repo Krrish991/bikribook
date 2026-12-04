@@ -28,7 +28,6 @@ export type MenuItem = { id: string; name: string; price: number };
 /** Each menu item's sold quantity × rate, plus the day's grand total. */
 export function menuBill(menu: MenuItem[], qty: Record<string, string | number | undefined>) {
   const lines = menu.map((m) => {
-    // Negative or non-numeric input counts as 0, so the bill shown always matches what gets saved.
     const q = Math.max(0, Number(qty[m.id] ?? 0) || 0);
     return { ...m, quantity: q, amount: q * Number(m.price) };
   });

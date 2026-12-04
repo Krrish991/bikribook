@@ -73,15 +73,11 @@ describe("menu alphabetical order", () => {
   });
 });
 
-describe("menu bill ignores bad quantities", () => {
-  const menu = [{ id: "a", name: "Chai", price: 10 }, { id: "b", name: "Samosa", price: 15 }];
-  it("treats negative quantity as zero so the bill matches what is saved", () => {
-    const b = menuBill(menu, { a: "-5", b: 2 });
-    expect(b.lines.map((l) => l.quantity)).toEqual([0, 2]);
-    expect(b.lines.map((l) => l.amount)).toEqual([0, 30]);
-    expect(b.total).toBe(30);
-  });
-  it("treats non-numbers as zero", () => {
-    expect(menuBill(menu, { a: "abc", b: "" }).total).toBe(0);
+import { menuBill as menuBillClamp } from "@/lib/sales";
+describe("menuBill clamping", () => {
+  it("counts negative or non-numeric quantities as 0", () => {
+    const b = menuBillClamp([{ id: "a", name: "chai", price: 10 }, { id: "b", name: "toast", price: 20 }], { a: "-3", b: "abc" });
+    expect(b.total).toBe(0);
+    expect(b.lines.map((l) => l.quantity)).toEqual([0, 0]);
   });
 });

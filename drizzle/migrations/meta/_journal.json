@@ -29,6 +29,20 @@
       "when": 1796365793122,
       "tag": "0003_create_business_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796370981443,
+      "tag": "0004_security_answers",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796371419296,
+      "tag": "0005_sales_update_check_menu_unique",
+      "breakpoints": true
     }
   ]
 }

@@ -20,7 +20,7 @@ export type Database = {
           business_type: string
           created_at: string
           owner_name: string
-          sells: string
+          sells: string | null
           user_id: string
         }
         ComputedFields: never
@@ -29,7 +29,7 @@ export type Database = {
           business_type: string
           created_at?: string
           owner_name: string
-          sells: string
+          sells?: string | null
           user_id: string
         }
         Update: {
@@ -37,7 +37,7 @@ export type Database = {
           business_type?: string
           created_at?: string
           owner_name?: string
-          sells?: string
+          sells?: string | null
           user_id?: string
         }
         Relationships: []
@@ -94,6 +94,37 @@ export type Database = {
           quantity?: number
           sale_date?: string
           unit_price?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      security_answers: {
+        Row: {
+          answer_hash: string
+          email: string
+          failed_attempts: number
+          locked_until: string | null
+          question: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer_hash: string
+          email: string
+          failed_attempts?: number
+          locked_until?: string | null
+          question: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          answer_hash?: string
+          email?: string
+          failed_attempts?: number
+          locked_until?: string | null
+          question?: string
+          updated_at?: string
           user_id?: string
         }
         Relationships: []

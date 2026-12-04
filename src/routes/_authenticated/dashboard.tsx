@@ -4,21 +4,9 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { LogOut, Minus, Plus, Save, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { fetchAllPages } from "@/lib/pagination";
 import { bumpQty, isDuplicateMenuItem, menuBill, rupees, sortMenuByName, summarizeByRate } from "@/lib/sales";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -47,7 +35,6 @@ function Dashboard() {
   const [name, setName] = useState("");
   const [rate, setRate] = useState("");
   const [qty, setQty] = useState<Record<string, string>>({});
-  // Bumped when a rate edit fails, so the uncontrolled rate inputs snap back to the saved price.
   const [rateReset, setRateReset] = useState(0);
 
   const profile = useQuery({
@@ -71,15 +58,16 @@ function Dashboard() {
   const sales = useQuery({
     queryKey: ["sales", date],
     queryFn: async () => {
-      return fetchAllPages(async (from, to) => {
-        const { data, error } = await supabase
-          .from("sales")
-          .select("item_name,quantity,unit_price")
-          .eq("sale_date", date)
-          .range(from, to);
+      // Page through all rows: the API returns at most 1000 per request.
+      const PAGE = 1000;
+      const all: { item_name: string; quantity: number; unit_price: number }[] = [];
+      for (let from = 0; ; from += PAGE) {
+        const { data, error } = await supabase.from("sales").select("item_name,quantity,unit_price").eq("sale_date", date).order("id").range(from, from + PAGE - 1);
         if (error) throw error;
-        return data ?? [];
-      });
+        all.push(...data);
+        if (data.length < PAGE) break;
+      }
+      return all;
     },
   });
 
@@ -115,7 +103,7 @@ function Dashboard() {
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["menu"] }),
-    onError: () => toast.error("Could not remove menu item, please try again"),
+    onError: () => toast.error("Could not delete the item, please try again"),
   });
 
   const order = menuBill(menu.data ?? [], qty);
@@ -138,19 +126,6 @@ function Dashboard() {
     navigate({ to: "/auth", replace: true });
   }
 
-  /** Saves an edited rate, or puts the old rate back if the new one is blank, negative, or a duplicate. */
-  function handleRateBlur(m: { id: string; name: string; price: number }, input: HTMLInputElement) {
-    const p = Number(input.value);
-    if (input.value === "" || !Number.isFinite(p) || p < 0) { input.value = String(m.price); return; }
-    if (p === m.price) return;
-    if (isDuplicateMenuItem(menu.data ?? [], m.name, p, m.id)) {
-      toast.error("This item with the same rate is already on your menu");
-      input.value = String(m.price);
-      return;
-    }
-    updateRate.mutate({ id: m.id, price: p });
-  }
-
   function onAdd(e: FormEvent) {
     e.preventDefault();
     if (!name.trim() || rate === "" || Number(rate) < 0) { toast.error("Enter an item name and rate"); return; }
@@ -159,7 +134,7 @@ function Dashboard() {
   }
 
   const items = menu.data ?? [];
-  if (profile.isSuccess && !profile.data) return <Navigate to="/register" replace />;
+  if (profile.isSuccess && !profile.data) return <Navigate to="/complete-profile" replace />;
 
   return (
     <div className="min-h-screen bg-background">
@@ -188,28 +163,9 @@ function Dashboard() {
               {items.map((m) => (
                 <li key={m.id} className="grid grid-cols-[minmax(0,1fr)_6rem_auto] items-center gap-2 px-5 py-2">
                   <span className="truncate font-medium">{m.name}</span>
-                  <Input key={`${m.id}-${m.price}-${rateReset}`} aria-label={`${m.name} rate`} type="number" min="0" step="any" defaultValue={m.price}
-                    onBlur={(e) => handleRateBlur(m, e.target)} />
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button variant="ghost" size="icon" aria-label={`Remove ${m.name}`}><Trash2 className="h-4 w-4" /></Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Remove {m.name} from your menu?</AlertDialogTitle>
-                        <AlertDialogDescription>Previously recorded sales will not be changed.</AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                          onClick={() => removeItem.mutate(m.id)}
-                        >
-                          Remove item
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
+                  <Input aria-label={`${m.name} rate`} type="number" min="0" step="any" key={`${m.price}-${rateReset}`} defaultValue={m.price}
+                    onBlur={(e) => { const p = Number(e.target.value); if (e.target.value === "" || !(p >= 0)) { e.target.value = String(m.price); return; } if (p !== m.price) { if (isDuplicateMenuItem(items, m.name, p, m.id)) { toast.error("This item with the same rate is already on your menu"); e.target.value = String(m.price); return; } updateRate.mutate({ id: m.id, price: p }); } }} />
+                  <Button variant="ghost" size="icon" aria-label={`Remove ${m.name}`} onClick={() => { if (window.confirm(`Delete "${m.name}" from your menu?`)) removeItem.mutate(m.id); }}><Trash2 className="h-4 w-4" /></Button>
                 </li>
               ))}
             </ul>

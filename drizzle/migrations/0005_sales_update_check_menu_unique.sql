@@ -1,0 +1,2 @@
+ALTER POLICY "own sales update" ON public.sales USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+CREATE UNIQUE INDEX IF NOT EXISTS menu_items_user_name_price_uniq ON public.menu_items (user_id, lower(trim(name)), price);
