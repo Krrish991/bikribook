@@ -1,7 +1,6 @@
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { loginErrorMessage } from "@/lib/auth-errors";
@@ -57,7 +56,7 @@ function AuthPage() {
     }
   }
 
-  async function social(provider: "google" | "lovable") {
+  async function social(provider: "google") {
     const result = await lovable.auth.signInWithOAuth(provider, {
       redirect_uri: window.location.origin + "/dashboard",
     });
@@ -73,7 +72,7 @@ function AuthPage() {
         <h1 className="mt-4 font-display text-2xl font-semibold">{mode === "login" ? "Welcome back" : "Create your account"}</h1>
         <div className="mt-6 grid gap-2">
           <Button type="button" variant="outline" onClick={() => social("google")}><GoogleLogo /> Continue with Google</Button>
-          <Button type="button" variant="outline" onClick={() => social("lovable")}><LovableMark /> Continue with Lovable</Button>
+          
         </div>
         <div className="my-6 text-center text-xs text-muted-foreground">or with email</div>
         <form onSubmit={onSubmit} className="grid gap-4">
