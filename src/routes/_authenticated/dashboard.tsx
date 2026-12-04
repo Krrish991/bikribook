@@ -4,9 +4,21 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { LogOut, Minus, Plus, Save, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { fetchAllPages } from "@/lib/pagination";
 import { bumpQty, isDuplicateMenuItem, menuBill, rupees, sortMenuByName, summarizeByRate } from "@/lib/sales";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -59,9 +71,15 @@ function Dashboard() {
   const sales = useQuery({
     queryKey: ["sales", date],
     queryFn: async () => {
-      const { data, error } = await supabase.from("sales").select("item_name,quantity,unit_price").eq("sale_date", date);
-      if (error) throw error;
-      return data;
+      return fetchAllPages(async (from, to) => {
+        const { data, error } = await supabase
+          .from("sales")
+          .select("item_name,quantity,unit_price")
+          .eq("sale_date", date)
+          .range(from, to);
+        if (error) throw error;
+        return data ?? [];
+      });
     },
   });
 
@@ -97,6 +115,7 @@ function Dashboard() {
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["menu"] }),
+    onError: () => toast.error("Could not remove menu item, please try again"),
   });
 
   const order = menuBill(menu.data ?? [], qty);
@@ -171,7 +190,26 @@ function Dashboard() {
                   <span className="truncate font-medium">{m.name}</span>
                   <Input key={`${m.id}-${m.price}-${rateReset}`} aria-label={`${m.name} rate`} type="number" min="0" step="any" defaultValue={m.price}
                     onBlur={(e) => handleRateBlur(m, e.target)} />
-                  <Button variant="ghost" size="icon" aria-label={`Remove ${m.name}`} onClick={() => removeItem.mutate(m.id)}><Trash2 className="h-4 w-4" /></Button>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="ghost" size="icon" aria-label={`Remove ${m.name}`}><Trash2 className="h-4 w-4" /></Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Remove {m.name} from your menu?</AlertDialogTitle>
+                        <AlertDialogDescription>Previously recorded sales will not be changed.</AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                          onClick={() => removeItem.mutate(m.id)}
+                        >
+                          Remove item
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                 </li>
               ))}
             </ul>

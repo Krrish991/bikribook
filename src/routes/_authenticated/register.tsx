@@ -49,6 +49,10 @@ function RegisterPage() {
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
+    if (!owner.trim() || !business.trim() || !sells.trim()) {
+      toast.error("Enter your name, business name, and what you sell");
+      return;
+    }
     if (!type || (type === "Other" && !other.trim())) { toast.error("Choose your business type"); return; }
     save.mutate();
   }

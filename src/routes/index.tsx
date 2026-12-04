@@ -18,7 +18,7 @@ export const Route = createFileRoute("/")({
 
 const features = [
   { icon: CalendarDays, title: "Daily entries", text: "Record each day's sales — item, quantity and price — in seconds." },
-  { icon: TrendingUp, title: "Instant totals", text: "See your day's earnings and best sellers automatically." },
+  { icon: TrendingUp, title: "Instant totals", text: "See your day's earnings at a glance." },
   { icon: BookOpen, title: "Past records", text: "Pick any date and see that day's full sales." },
 ];
 
